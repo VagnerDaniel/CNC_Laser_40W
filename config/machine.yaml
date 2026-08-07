@@ -1,0 +1,113 @@
+# Configuração inicial FluidNC — CNC Laser CO2 40W (ESP32 38 pinos)
+# Referência: https://docs.fluidnc.com/config/
+# ---------------------------------------------------------------------------
+# ATENÇÃO: VALIDAR ANTES DE MOVER:
+#   - STEPS_PER_MM (calibração real: motor, microstep, belt/fuso)
+#   - direções dos eixos e sentido do homing
+#   - os pinos (ver docs/hardware.md) e conflitos de boot no build
+#  NUNCA energizar o laser sem fluxo de água.
+#
+# Os blocos `custom:` abaixo são APENAS REPO/ANOTAÇÃO do nosso fork
+# (não são interpretados pelo FluidNC). Ajustar na parte do código.
+
+board:
+  name: CNC_Laser_40W
+
+# ---------------------------------------------------------------- WiFi
+network:
+  # wifi_mode: STA           # ou STA_SIMPLE p/ ainda manter AP
+  sta_ssid: "MINHA_REDE"       # trocar
+  sta_pass: "MINHA_SENHA"      # trocar
+  hostname: cnc-laser-40w
+  # ip_address: 192.168.1.50
+
+# ---------------------------------------------------------------- EIXOS
+# Configuração inicial (valores a validar). Origem desejada: 0,0 canto inf.dir.
+axes:
+  x:
+    steps_per_mm: 80.0
+    max_rate_mm_per_min: 3000
+    acceleration_mm_per_sec2: 40
+    max_travel_mm: 1400.0
+    motor0:
+      step_pin: gpio.26
+      direction_pin: gpio.25
+      disable_pin: gpio.23
+    limit_pin: gpio.27
+    hard_limits: true
+    # false/true conforme a origem no canto inferior direito
+    homing:
+      cycle: 2
+      direction: false
+      locate_mm_per_min: 300
+      seek_mm_per_min: 150
+  y:
+    steps_per_mm: 80.0
+    max_rate_mm_per_min: 5000
+    acceleration_mm_per_sec2: 10
+    max_travel_mm: 1000.0
+    motor0:
+      step_pin: gpio.21
+      direction_pin: gpio.22
+      disable_pin: gpio.23
+    limit_pin: gpio.14
+    hard_limits: true
+    homing:
+      cycle: 2
+      direction: false
+      locate_mm_per_min: 300
+      seek_mm_per_min: 150
+
+# ---------------------------------------------------------------- LASER (CO2)
+spindle:
+  laser_mode: true
+  direction: 0
+  max_rpm: 1000.0
+  output_pin:
+    pin: gpio.17
+    spinup_ms: 0
+    spindown_ms: 0
+    enable_pin: gpio.17
+    pwm_hz: 20000
+
+# ---------------------------------------------------------------- SD / LittleFS
+storage:
+  sdcard:
+    card_detect: -1
+  web_ui: true
+
+# ----------------------------------------------------------------------------
+# Bloco de configuração DO NOSSO FORK (chaves/campos próprios, não FluidNC).
+# Estas chaves serão usadas/expandidas na implementação dos módulos.
+# ----------------------------------------------------------------------------
+custom:
+  log:
+    max_kb: 64               # tamanho do arquivo ativo antes de rotacionar
+    archive_to_sd: true      # arquiva o standby cheio no SD (best-effort)
+    client_backup_min: 30    # espelhar no IndexedDB do browser a cada 30 min
+  checkpoint:
+    mode: "RTC_RAM_LITTLEFS" # rolling em RTC RAM; flush no LittleFS em eventos
+    fallback: "start"        # se SD/LittleFS sem dado no boot -> reinicia arquivo
+  peripherals:
+    chiller:
+      t_on_c: 26             # liga chiller quando T_reservatorio > este
+      t_off_c: 24            # desliga quando <=
+      hysteresis_c: 1.0
+    heater:
+      t_cold_c: 18           # liga aquecedor quando < este
+      t_rest_c: 22           # desliga quando > este
+      hysteresis_c: 1.0
+    compressor:
+      air_before_sec: 15     # liga compressor antes do laser
+      air_after_sec: 10      # desliga depois do último corte
+    flow:
+      min_lpm: 0.5           # abaixo disso + laser ativo = corte de segurança
+    power:
+      stable_min: 3          # tempo de energia estável p/ retomar após queda
+  grid:
+    cols: 3
+    rows: 6
+    cell_mm_x: 297           # A4 paisagem (largura)
+    cell_mm_y: 210           # A4 paisagem (altura)
+    margin_mm: 5
+    origin: "bottom_right"   # 0,0 canto inferior direito

@@ -1,0 +1,9 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# FluidNC / PlatformIO (quando o tree for clonado)
+.pio/
+.vscode/
+build/
+*.log
